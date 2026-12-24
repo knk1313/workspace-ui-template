@@ -28,6 +28,17 @@ describe("ドキュメント画面", () => {
         expect(screen.getByText("1 件選択中")).toBeInTheDocument();
     });
 
+    it("「作成」を二度押しても、ドキュメントは1件だけできる", async () => {
+        const { user } = renderApp("/documents");
+
+        await user.click(screen.getByRole("button", { name: "新規作成" }));
+        const drawer = await screen.findByRole("dialog", { name: "新規ドキュメント" });
+        await user.type(within(drawer).getByLabelText(/タイトル/), "二度押しの文書");
+        await user.dblClick(within(drawer).getByRole("button", { name: "作成" }));
+
+        expect(table().getAllByRole("button", { name: "二度押しの文書" })).toHaveLength(1);
+    });
+
     it("作成時に入力したメモがプレビューに表示される", async () => {
         const { user } = renderApp("/documents");
 

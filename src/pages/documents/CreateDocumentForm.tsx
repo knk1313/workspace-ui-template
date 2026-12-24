@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Button from "@/components/Button";
 import Input from "@/components/Input";
 import RequiredMark from "@/components/RequiredMark";
@@ -15,10 +15,13 @@ export default function CreateDocumentForm({ onSubmit }: { onSubmit: (doc: NewDo
     const [title, setTitle] = useState("");
     const [type, setType] = useState<DocumentType>("note");
     const [memo, setMemo] = useState("");
+    // 送信してからドロワーが閉じきるまで（300ms）もボタンは押せるので、二度押しで同じドキュメントを 2 件作らないようにする
+    const submitted = useRef(false);
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
-        if (!title.trim()) return;
+        if (!title.trim() || submitted.current) return;
+        submitted.current = true;
         onSubmit({ title: title.trim(), type, memo: memo.trim() || undefined });
         close();
     }
