@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import IconButton from "./IconButton";
 import NavMenu from "./NavMenu";
@@ -6,6 +6,9 @@ import { appConfig } from "@/app.config";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 
 type Props = { open: boolean; onClose: () => void };
+
+/** md ブレークポイント（Tailwind の既定）。下の md:hidden と合わせる。 */
+const MD_QUERY = "(min-width: 48rem)";
 
 // モバイル（md 未満）のナビゲーション。左からスライドインするドロワー。
 // 暗幕クリック / ✕ / Esc / 項目の選択で閉じる。閉じている間は inert で操作・読み上げの対象から外す。
@@ -16,6 +19,18 @@ export default function MobileNav({ open, onClose }: Props) {
     const panelRef = useRef<HTMLDivElement>(null);
     useModalBehavior({ open, onClose, containerRef: panelRef, initialFocusRef: closeRef });
 
+    // 開いたまま画面を md 以上に広げると、ドロワーは CSS で見えなくなるのにフォーカスを閉じ込め続け、Tab キーが効かなくなる。
+    // 見えなくなる幅になったら閉じる。
+    useEffect(() => {
+        if (!open) return;
+        const mql = window.matchMedia(MD_QUERY);
+        const closeIfWide = () => {
+            if (mql.matches) onClose();
+        };
+        closeIfWide();
+        mql.addEventListener("change", closeIfWide);
+        return () => mql.removeEventListener("change", closeIfWide);
+    }, [open, onClose]);
 
     return (
         <div className={`fixed inset-0 z-50 md:hidden ${open ? "" : "pointer-events-none"}`} inert={!open}>
