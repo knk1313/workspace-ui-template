@@ -1,9 +1,13 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "@/test/renderApp";
 
 // jsdom では CSS が効かず、表（md 以上）とカード（md 未満）の両方が描画されるため、表の中で操作する。
 const table = () => within(screen.getByRole("table"));
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 describe("ドキュメント画面", () => {
     it("絞り込み後の一括削除は、表示中の選択項目だけを対象にする", async () => {
@@ -51,5 +55,23 @@ describe("ドキュメント画面", () => {
         await user.click(await table().findByRole("button", { name: "メモ付きの文書" }));
         const preview = await screen.findByRole("dialog", { name: "メモ付きの文書" });
         expect(within(preview).getByText("プレビューに出る本文")).toBeInTheDocument();
+    });
+
+    it("https でない場所（スマホから開いた開発サーバーなど）でも、複製と作成ができる", async () => {
+        // https でも localhost でもないページでは、ブラウザーが crypto.randomUUID を用意しない
+        vi.stubGlobal("crypto", {});
+        const { user } = renderApp("/documents");
+
+        await user.click(table().getAllByRole("button", { name: "その他の操作" })[0]);
+        await user.click(screen.getByRole("menuitem", { name: "複製" }));
+        const copy = table().getByRole("button", { name: /（コピー）$/ });
+
+        await user.click(screen.getByRole("button", { name: "新規作成" }));
+        const drawer = await screen.findByRole("dialog", { name: "新規ドキュメント" });
+        await user.type(within(drawer).getByLabelText(/タイトル/), "スマホで作った文書");
+        await user.click(within(drawer).getByRole("button", { name: "作成" }));
+
+        expect(table().getByRole("button", { name: "スマホで作った文書" })).toBeInTheDocument();
+        expect(copy).toBeInTheDocument();
     });
 });
