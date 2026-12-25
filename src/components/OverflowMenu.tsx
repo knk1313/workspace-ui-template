@@ -20,7 +20,15 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
     // 画面下端に近いトリガーだとメニューが見切れるので、その場合だけ上向きに開く。
     const [dropUp, setDropUp] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
+
+    // 項目は閉じると消えるため、フォーカスを「…」のボタンへ戻してから閉じる。戻さないとフォーカスがページの先頭に移り、
+    // 項目から開いたダイアログを閉じたときも、開く前の場所に戻れない。
+    function closeToTrigger() {
+        triggerRef.current?.focus();
+        setOpen(false);
+    }
 
     useLayoutEffect(() => {
         if (!open) return;
@@ -39,7 +47,7 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
             if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
         }
         function onKey(e: KeyboardEvent) {
-            if (e.key === "Escape") setOpen(false);
+            if (e.key === "Escape") closeToTrigger();
         }
         document.addEventListener("mousedown", onDown);
         document.addEventListener("keydown", onKey);
@@ -55,6 +63,7 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
     return (
         <div ref={ref} className="relative">
             <IconButton
+                ref={triggerRef}
                 disabled={disabled}
                 onClick={() => setOpen((v) => !v)}
                 aria-haspopup="menu"
@@ -80,7 +89,7 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
                             role="menuitem"
                             disabled={item.disabled}
                             onClick={() => {
-                                setOpen(false);
+                                closeToTrigger();
                                 item.onClick();
                             }}
                             className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-ink transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
@@ -97,7 +106,7 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
                             role="menuitem"
                             disabled={item.disabled}
                             onClick={() => {
-                                setOpen(false);
+                                closeToTrigger();
                                 item.onClick();
                             }}
                             className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-danger transition-colors hover:bg-danger-surface disabled:cursor-not-allowed disabled:opacity-40"

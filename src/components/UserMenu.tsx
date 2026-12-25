@@ -20,6 +20,13 @@ function initial(name?: string | null, email?: string | null): string {
 export default function UserMenu({ name, email, image, onSignOut }: Props) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+
+    // 項目は閉じると消えるため、フォーカスをアバターのボタンへ戻してから閉じる（OverflowMenu と同じ）。
+    function closeToTrigger() {
+        triggerRef.current?.focus();
+        setOpen(false);
+    }
 
     useEffect(() => {
         if (!open) return;
@@ -27,7 +34,7 @@ export default function UserMenu({ name, email, image, onSignOut }: Props) {
             if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
         }
         function onKey(e: KeyboardEvent) {
-            if (e.key === "Escape") setOpen(false);
+            if (e.key === "Escape") closeToTrigger();
         }
         document.addEventListener("mousedown", onDown);
         document.addEventListener("keydown", onKey);
@@ -48,6 +55,7 @@ export default function UserMenu({ name, email, image, onSignOut }: Props) {
     return (
         <div ref={ref} className="relative">
             <button
+                ref={triggerRef}
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-haspopup="menu"
@@ -75,7 +83,7 @@ export default function UserMenu({ name, email, image, onSignOut }: Props) {
                         type="button"
                         role="menuitem"
                         onClick={() => {
-                            setOpen(false);
+                            closeToTrigger();
                             onSignOut();
                         }}
                         className="flex w-full items-center gap-3 px-4 py-3 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-ink"
