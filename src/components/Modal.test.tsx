@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -55,6 +55,17 @@ describe("Modal（useModalBehavior）", () => {
         await user.keyboard("{Escape}");
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "開く" })).toHaveFocus();
+    });
+
+    it("日本語入力の変換を取り消す Esc では閉じず、入力した内容を残す", async () => {
+        const user = await openModal();
+        const name = screen.getByLabelText("名前");
+        await user.type(name, "やまだ");
+        fireEvent.keyDown(name, { key: "Escape", isComposing: true, keyCode: 229 });
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(name).toHaveValue("やまだ");
+        await user.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("中身のクリックでは閉じず、暗幕のクリックで閉じる", async () => {
