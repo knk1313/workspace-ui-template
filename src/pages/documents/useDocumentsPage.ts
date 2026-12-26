@@ -23,8 +23,11 @@ export type DocumentSelection = {
 };
 
 // 画面内で追加するサンプル行の ID・更新日時。
+// crypto.randomUUID() は https か localhost でしか使えず、スマホから http://<PC の IP アドレス> で開くと画面ごと落ちるため、連番にする。
+let addedCount = 0;
 function newMeta(): Pick<SampleDocument, "id" | "updatedAt"> {
-    return { id: crypto.randomUUID(), updatedAt: new Date().toISOString() };
+    addedCount += 1;
+    return { id: `new-${addedCount}`, updatedAt: new Date().toISOString() };
 }
 
 // ドキュメント画面の状態と操作（検索・絞り込み・選択・作成・複製・削除）。
