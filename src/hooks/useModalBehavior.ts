@@ -46,7 +46,9 @@ export function useModalBehavior({ open = true, onClose, containerRef, initialFo
         (initialFocusRef?.current ?? container?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
 
         function onKey(e: KeyboardEvent) {
-            if (stack[stack.length - 1] !== token) return;
+            // 日本語入力の変換を取り消す Esc は IME への操作なので、閉じる操作に使わない（入力した内容ごと閉じてしまうため）。
+            // Safari は変換を確定したあとのキーを isComposing が false で送るため、keyCode の 229 も見る。
+            if (stack[stack.length - 1] !== token || e.isComposing || e.keyCode === 229) return;
             if (e.key === "Escape") {
                 onCloseRef.current();
                 return;
