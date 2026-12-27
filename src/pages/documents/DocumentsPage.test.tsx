@@ -57,6 +57,26 @@ describe("ドキュメント画面", () => {
         expect(within(preview).getByText("プレビューに出る本文")).toBeInTheDocument();
     });
 
+    it("長いメモはプレビューの中でスクロールでき、キーボードでも移って読める", async () => {
+        const { user } = renderApp("/documents");
+
+        await user.click(screen.getByRole("button", { name: "新規作成" }));
+        const drawer = await screen.findByRole("dialog", { name: "新規ドキュメント" });
+        await user.type(within(drawer).getByLabelText(/タイトル/), "長いメモの文書");
+        await user.click(within(drawer).getByLabelText("メモ"));
+        await user.paste(Array.from({ length: 60 }, (_, i) => `${i + 1} 行目`).join("\n"));
+        await user.click(within(drawer).getByRole("button", { name: "作成" }));
+
+        await user.click(await table().findByRole("button", { name: "長いメモの文書" }));
+        const preview = await screen.findByRole("dialog", { name: "長いメモの文書" });
+        await user.tab();
+        // jsdom には配置の計算がないため、メモを含む要素がスクロールの入れ物になっていることまでを確かめる
+        const card = document.activeElement as HTMLElement;
+        expect(preview).toContainElement(card);
+        expect(card).toHaveTextContent("60 行目");
+        expect(card).toHaveClass("overflow-y-auto", "max-h-[calc(100dvh-7rem)]");
+    });
+
     it("https でない場所（スマホから開いた開発サーバーなど）でも、複製と作成ができる", async () => {
         // https でも localhost でもないページでは、ブラウザーが crypto.randomUUID を用意しない
         vi.stubGlobal("crypto", {});
