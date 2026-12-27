@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { renderApp } from "@/test/renderApp";
 
 // jsdom では CSS が効かず、表（md 以上）とカード（md 未満）の両方が描画されるため、表の中で操作する。
@@ -42,5 +42,30 @@ describe("OverflowMenu / UserMenu のキーボード操作", () => {
         expect(screen.getByRole("menuitem", { name: "ログアウト" })).toHaveFocus();
         await user.keyboard("{Escape}");
         expect(trigger).toHaveFocus();
+    });
+});
+
+describe("OverflowMenu の位置", () => {
+    // jsdom には配置の計算がないため、「…」のボタンの位置とメニューの高さを決めておく。
+    it("表の端で切り取られないよう画面に対する位置に置き、スクロールに付いていく。下に入らなければ上に開く", async () => {
+        const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(170);
+        const { user } = renderApp("/documents");
+        const button = within(screen.getByRole("table")).getAllByRole("button", { name: "その他の操作" })[0];
+        const trigger = vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(900, 200, 32, 32));
+        await user.click(button);
+        const menu = screen.getByRole("menu");
+        expect(menu).toHaveClass("fixed");
+        expect(menu.style.top).toBe("236px");
+
+        // 表の横スクロールや本文のスクロールで「…」が動いたら、メニューも動かす
+        trigger.mockReturnValue(new DOMRect(900, 150, 32, 32));
+        fireEvent.scroll(screen.getByRole("table").parentElement!);
+        expect(menu.style.top).toBe("186px");
+
+        trigger.mockReturnValue(new DOMRect(900, window.innerHeight - 40, 32, 32));
+        fireEvent.scroll(screen.getByRole("table").parentElement!);
+        expect(menu.style.top).toBe("");
+        expect(menu.style.bottom).toBe("44px");
+        height.mockRestore();
     });
 });
