@@ -90,7 +90,8 @@ src/
 ├── context/
 │   └── DisplaySettings.tsx  # 日付の形式とタイムゾーン（useDisplaySettings）
 ├── hooks/
-│   └── useModalBehavior.ts  # ダイアログ共通の振る舞い（フォーカス・Esc・フォーカストラップ）
+│   ├── useModalBehavior.ts  # ダイアログ共通の振る舞い（フォーカス・Esc・フォーカストラップ）
+│   └── useScrollOnNavigate.ts # 画面を移ったときのスクロール位置
 ├── pages/                   # サンプル画面（Dashboard / Settings / 404）
 │   └── documents/           # ドキュメント画面
 │       ├── DocumentsPage.tsx      # 部品を並べるだけのページ本体
