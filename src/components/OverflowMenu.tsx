@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import IconButton from "./IconButton";
 
@@ -15,10 +15,12 @@ type Props = { items: OverflowMenuItem[]; disabled?: boolean; ariaLabel?: string
 
 // 「…」アイコンで開く簡易オーバーフローメニュー（外側クリック / Esc で閉じる）。
 // パターンは UserMenu と同じ。danger 項目は他の項目と区切り線で分ける。
+// メニューは画面に対する位置（position: fixed）で置く。はみ出しを切り取る要素（表の横スクロールの領域など）の中でも、
+// メニューが切り取られて項目が押せなくならないようにするため。
 export default function OverflowMenu({ items, disabled, ariaLabel = "その他の操作" }: Props) {
     const [open, setOpen] = useState(false);
-    // 画面下端に近いトリガーだとメニューが見切れるので、その場合だけ上向きに開く。
-    const [dropUp, setDropUp] = useState(false);
+    // メニューの画面上の位置。画面下端に近いトリガーだとメニューが見切れるので、その場合だけ上向きに開く。
+    const [position, setPosition] = useState<CSSProperties>({});
     const ref = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
@@ -30,16 +32,33 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
         setOpen(false);
     }
 
-    useLayoutEffect(() => {
-        if (!open) return;
-        const trigger = ref.current?.getBoundingClientRect();
-        const menuHeight = menuRef.current?.offsetHeight ?? 0;
+    const place = useCallback(() => {
+        const trigger = triggerRef.current?.getBoundingClientRect();
         if (!trigger) return;
         const GAP = 4;
+        const menuHeight = menuRef.current?.offsetHeight ?? 0;
         const overflowsBelow = trigger.bottom + GAP + menuHeight > window.innerHeight;
         const fitsAbove = trigger.top - GAP - menuHeight > 0;
-        setDropUp(overflowsBelow && fitsAbove);
-    }, [open, items.length]);
+        setPosition({
+            right: document.documentElement.clientWidth - trigger.right,
+            ...(overflowsBelow && fitsAbove ? { bottom: window.innerHeight - trigger.top + GAP } : { top: trigger.bottom + GAP }),
+        });
+    }, []);
+
+    useLayoutEffect(() => {
+        if (open) place();
+    }, [open, place, items.length]);
+
+    // 開いている間にスクロールや画面の大きさが変わったら置き直す（本文と表は内側でスクロールするため、capture で受け取る）。
+    useEffect(() => {
+        if (!open) return;
+        window.addEventListener("scroll", place, true);
+        window.addEventListener("resize", place);
+        return () => {
+            window.removeEventListener("scroll", place, true);
+            window.removeEventListener("resize", place);
+        };
+    }, [open, place]);
 
     useEffect(() => {
         if (!open) return;
@@ -78,9 +97,8 @@ export default function OverflowMenu({ items, disabled, ariaLabel = "その他�
                 <div
                     ref={menuRef}
                     role="menu"
-                    className={`absolute right-0 z-20 w-44 overflow-hidden rounded-surface bg-surface py-1 shadow-panel ring-1 ring-hairline ${
-                        dropUp ? "bottom-full mb-1" : "top-full mt-1"
-                    }`}
+                    style={position}
+                    className="fixed z-20 w-44 overflow-hidden rounded-surface bg-surface py-1 shadow-panel ring-1 ring-hairline"
                 >
                     {normalItems.map((item) => (
                         <button
