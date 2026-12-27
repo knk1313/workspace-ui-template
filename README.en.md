@@ -92,7 +92,8 @@ src/
 ├── context/
 │   └── DisplaySettings.tsx  # date format and time zone (useDisplaySettings)
 ├── hooks/
-│   └── useModalBehavior.ts  # shared dialog behavior (focus, Esc, focus trap)
+│   ├── useModalBehavior.ts  # shared dialog behavior (focus, Esc, focus trap)
+│   └── useScrollOnNavigate.ts # scroll position when moving between pages
 ├── pages/                   # sample pages (Dashboard / Settings / 404)
 │   └── documents/           # Documents page
 │       ├── DocumentsPage.tsx      # page that only lays out the components
